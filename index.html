@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ระบบสมัครงาน NattDev</title>
+<style>
+body { font-family: Arial; background:#eef2f7; margin:0; }
+.container {
+    max-width:600px; margin:30px auto;
+    background:#fff; padding:20px;
+    border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+h1,h2 { text-align:center; }
+label { display:block; margin-top:10px; font-weight:bold; }
+input,select,textarea {
+    width:100%; padding:10px; margin-top:5px;
+    border-radius:6px; border:1px solid #ccc;
+}
+button {
+    margin-top:15px; padding:12px; width:100%;
+    background:#007bff; color:white;
+    border:none; border-radius:6px; cursor:pointer;
+}
+button:hover { background:#0056b3; }
+.job-detail {
+    background:#f1f1f1; padding:10px;
+    border-radius:6px; margin-top:10px;
+}
+.success { text-align:center; color:green; margin-top:10px; }
+.admin-btn { background:#28a745; }
+.admin-box {
+    display:none;
+    max-width:700px;
+    margin:20px auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+}
+.card {
+    border:1px solid #ccc;
+    padding:10px;
+    margin:10px 0;
+    border-radius:6px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>บริษัท NattDev</h1>
+    <h2>ใบสมัครงานออนไลน์</h2>
+
+    <form id="form">
+
+        <label>ชื่อผู้สมัคร</label>
+        <input type="text" id="name" required>
+
+        <label>อีเมล</label>
+        <input type="email" id="email" required>
+
+        <label>เบอร์โทร</label>
+        <input type="tel" id="phone" required>
+
+        <label>ตำแหน่ง</label>
+        <select id="position" required onchange="showDetail()">
+            <option value="">--เลือกตำแหน่ง--</option>
+            <option value="dev">Programmer</option>
+            <option value="design">Designer</option>
+            <option value="marketing">Marketing</option>
+        </select>
+
+        <div class="job-detail" id="jobDetail">
+            กรุณาเลือกตำแหน่ง
+        </div>
+
+        <label>รายละเอียดผู้สมัคร</label>
+        <textarea id="detail"></textarea>
+
+        <label>อัปโหลด Resume (PDF)</label>
+        <input type="file" id="resume" accept=".pdf">
+
+        <button type="submit">ส่งใบสมัคร</button>
+    </form>
+
+    <button class="admin-btn" onclick="openAdmin()">ดูผู้สมัคร (Admin)</button>
+
+    <div class="success" id="msg"></div>
+</div>
+
+<!-- ADMIN -->
+<div class="admin-box" id="adminBox">
+    <h2>📋 รายชื่อผู้สมัคร</h2>
+    <div id="list"></div>
+</div>
+
+<script>
+const jobData = {
+    dev: "เขียนโค้ด HTML CSS JS / Backend",
+    design: "ออกแบบ UI/UX ใช้ Figma Photoshop",
+    marketing: "ทำการตลาด ยิงแอด ดูแลเพจ"
+};
+
+function showDetail(){
+    const p = document.getElementById("position").value;
+    document.getElementById("jobDetail").innerText =
+        jobData[p] || "กรุณาเลือกตำแหน่ง";
+}
+
+// Telegram
+function sendTelegram(data){
+    const token = "8748499639:AAE9-cPgBHngujNEYMXBKLCVf-AOZX52eu4";
+    const chatId = "7967010433";
+
+    const text = `
+📄 สมัครงานใหม่
+👤 ${data.name}
+📧 ${data.email}
+📱 ${data.phone}
+💼 ${data.position}
+📝 ${data.detail}
+    `;
+
+    fetch(`https://api.telegram.org/bot${token}/sendMessage`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({chat_id:chatId,text:text})
+    });
+}
+
+// submit
+document.getElementById("form").addEventListener("submit",function(e){
+    e.preventDefault();
+
+    const file = document.getElementById("resume").files[0];
+
+    const data = {
+        name: name.value,
+        email: email.value,
+        phone: phone.value,
+        position: position.value,
+        detail: detail.value,
+        resume: file ? file.name : "ไม่มีไฟล์"
+    };
+
+    // save
+    let apps = JSON.parse(localStorage.getItem("apps")) || [];
+    apps.push(data);
+    localStorage.setItem("apps", JSON.stringify(apps));
+
+    // telegram
+    sendTelegram(data);
+
+    msg.innerText = "✅ ส่งเรียบร้อย รอเจ้าหน้าที่ติดต่อกลับ";
+
+    this.reset();
+    jobDetail.innerText = "กรุณาเลือกตำแหน่ง";
+});
+
+// admin
+function openAdmin(){
+    document.getElementById("adminBox").style.display = "block";
+
+    let apps = JSON.parse(localStorage.getItem("apps")) || [];
+    let html = "";
+
+    apps.forEach(a=>{
+        html += `
+        <div class="card">
+            <b>${a.name}</b><br>
+            📧 ${a.email}<br>
+            📱 ${a.phone}<br>
+            💼 ${a.position}<br>
+            📝 ${a.detail}<br>
+            📎 ${a.resume}
+        </div>`;
+    });
+
+    document.getElementById("list").innerHTML = html || "ยังไม่มีข้อมูล";
+}
+</script>
+
+</body>
+</html>
